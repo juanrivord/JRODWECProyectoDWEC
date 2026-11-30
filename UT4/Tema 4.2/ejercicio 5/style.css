@@ -6,5 +6,11 @@
 
 .curso.completo {
     border-color: darkred;
-    background-color: mistyrose; 
+    background-color: mistyrose;
+    border-style: dashed;
+    opacity: 0.75;
+}
+
+.curso.completo h2 {
+    text-decoration: line-through;
 }
