@@ -46,6 +46,16 @@ function renderizarCursos(cursos) {
     aviso.hidden = cursos.length > 0; 
 }
 
+function sacarCursosVacios(cursos){
+    let cursosVacios = [];
+
+    for (const curso of cursos) {
+            cursosVacios.append(curso);
+        } 
+
+    return cursosVacios;
+}
+
 
 
 renderizarCursos(cursos);
