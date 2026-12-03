@@ -30,14 +30,8 @@ helpButton.addEventListener("click", logEvent);
 
 // Funcion que actualiza el contador y no permite clicar el boton de añadir hasta que hay una entrada valida
 function updateCounter() { 
-
     counter.textContent = "Longitud: " + input.value.trim().length; 
-
-    if(input.value.trim().length <= 0) {
-        submitButton.disabled = true;
-    } else{
-        submitButton.disabled = false;
-    }
+    submitButton.disabled = input.value.trim().length === 0;
 } 
 input.addEventListener("input", updateCounter); 
 
