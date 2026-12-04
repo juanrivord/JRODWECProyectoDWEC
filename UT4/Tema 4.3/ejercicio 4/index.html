@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="script.js" defer></script>
+    <title>Ejercicio 4</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    
+    <button
+      id="show-help"
+      type="button"
+      aria-controls="ayuda"
+      aria-expanded="false"
+    >
+      Ayuda
+    </button>
+    <p id="help" hidden>Escribe una tarea y pulsa Añadir.</p>
+
+    <br />
+
+    <button id="open-task" type="button">Nueva tarea</button>
+    <dialog id="task-dialog" aria-labelledby="dialog-title">
+      <form id="task-form">
+        <h2 id="dialog-title">Nueva tarea</h2>
+        <label for="task-input">Tarea</label>
+        <input id="task-input" required autofocus />
+        <button id="cancel-task" type="button">Cancelar</button>
+        <button type="submit">Añadir</button>
+      </form>
+    </dialog>
+    <ul id="tasks">
+      <li>
+        Revisar DOM
+        <button
+          type="button"
+          data-action="remove"
+          aria-label="Eliminar tarea: asd"
+        >
+          Eliminar
+        </button>
+        <button
+          type="button"
+          data-action="mark"
+          aria-label="Seleccionar tarea: asd"
+        >
+          Seleccionar
+        </button>
+      </li>
+    </ul>
+  </body>
+</html>
