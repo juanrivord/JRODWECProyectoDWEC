@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="script.js" defer></script>
+    <title>Ejercicio 1</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <button
+      id="show-help"
+      type="button"
+      aria-controls="ayuda"
+      aria-expanded="false"
+    >
+      Ayuda
+    </button>
+    <p id="help" hidden>Escribe una tarea y pulsa Añadir.</p>
+
+    <br>
+
+    <form id="task-form">
+      <label for="task-input">Nueva tarea</label>
+      <input id="task-input" name="task" type="text" required />
+      <button type="submit" id="submit" name="submit">Añadir</button>
+      <p id="counter">Longitud: 0</p>
+    </form>
+    <ul id="tasks">
+      <li>Revisar DOM
+      <button type="button" data-action="remove" aria-label="Eliminar tarea: asd">Eliminar</button>
+      <button type="button" data-action="mark" aria-label="Seleccionar tarea: asd">Seleccionar</button>
+      </li>
+    </ul>
+  </body>
+</html>
