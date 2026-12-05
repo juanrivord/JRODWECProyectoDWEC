@@ -1,474 +1,511 @@
+"use strict";
+
 /*
-* ---------- DEFINICION DE VARIABLES Y CLASES ----------
-*/
-class Item { 
+ * =====================================================================
+ *  INVENTARIO DE MINECRAFT · ENTREGA 2 (DOM)
+ * =====================================================================
+ */
+
+// =====================================================================
+// 1. CLASE ITEM
+// =====================================================================
+const DOM_PANEL = document.querySelector("main.panel");
+const INVENTORY_FASTBAR = DOM_PANEL.querySelector("#barraRapida");
+const INVENTORY_MAIN = DOM_PANEL.querySelector("#inventarioPrincipal");
+const addDialog = document.querySelector("#dialogoAnadir");
+const formAdd = document.querySelector("#formAnadir");
+const removeDialog = document.querySelector("#dialogoEliminar");
+const formRemove = document.querySelector("#formEliminar");
+const message = document.querySelector("#mensaje");
+const btnAddToInventory = document.querySelector("#btnAnadir");
+const btnRemoveFromInventory = document.querySelector("#btnEliminar");
+
+class Item {
     constructor(name, description, maxStack, quantity) {
         this.name = name;
         this.description = description;
         this.maxStack = maxStack;
-        this._quantity = quantity;
+        this.quantity = quantity; // pasa por el setter
     }
 
-    set quantity(value) { 
-        this._quantity = (value >= 0 && value <= this.maxStack) ? value : this.maxStack;
+    // La cantidad nunca baja de 0 ni supera el maxStack
+    set quantity(value) {
+        this._quantity = Math.min(Math.max(value, 0), this.maxStack);
     }
 
     get quantity() {
         return this._quantity;
     }
 
-    showInfo() {
-        console.log("Nombre: " + this.name,
-            "\nDescripción: " + this.description,
-            "\nMáximo de Stack: " + this.maxStack,
-            "\nCantidad: " + this._quantity);
+    // Unidades que todavía caben en este stack
+    get freeSpace() {
+        return this.maxStack - this.quantity;
     }
 
-    showInfoShorted() {
-        return this.name + "(" + this._quantity + ")";
-    }
-}
-
-// ---------- MATRIZ "inventory" ----------
-let inventory = Array(4).fill().map(() => Array(9).fill());
-
-// ---------- VALORES HARCODEADOS ----------
-let item1 = new Item("Piedra", "Trozo solido de roca dura", 64, 64);
-let item2 = new Item("Manzana", "El fruto que eva se comio cuando no debia", 64, 16);
-let item3 = new Item("Antorcha", "Un palo con un cacho carbon que arde", 64, 32);
-let item4 = new Item("Espada de diamante", "Espada hecha del material mas duro del planeta", 1, 1);
-let item5 = new Item("Pico de hierro", "Pico hecho de 3 simples lingotes de hierro", 1, 1);
-let item6 = new Item("prueba", "prueba", 1, 1);
-
-inventory[0][0] = item1;
-inventory[1][2] = item2;
-inventory[2][8] = item3;
-inventory[1][4] = item4;
-inventory[2][3] = item5;
-inventory[3][1] = item6;
-
-// ---------- MENU ----------
-let opcion;
-
-do {
-    let input = prompt("INVENTARIO DE MINECRAFT" +
-        "\n======================================" +
-        "\n1. Mostrar inventario completo" +
-        "\n2. Mostrar barra de accesos rápidos" +
-        "\n3. Buscar un objeto" +
-        "\n4. Añadir un objeto al inventario" +
-        "\n5. Mover un objeto" +
-        "\n6. Eliminar un objeto" +
-        "\n7. Mostrar huecos libres" +
-        "\n8. Mostrar el objeto más abundante" +
-        "\n0. Salir");
-
-    if (input === null) {
-        opcion = 0;
-    } else {
-        opcion = parseInt(input, 10);
+    // Texto corto para la casilla: "7/64"
+    get quantityText() {
+        return this.quantity + "/" + this.maxStack;
     }
 
-    switch (opcion) {
-        case 1:
-            showInventory();
-            break;
-        case 2:
-            showQuickAccessBar();
-            break;
-        case 3:
-            searchItem();
-            break;
-        case 4:
-            addItem();
-            break;
-        case 5:
-            moveItem();
-            break;
-        case 6:
-            deleteItem();
-            break;
-        case 7:
-            countFreeSpaces();
-            break;
-        case 8:
-            getMostQuantityStack();
-            break;
-        case 0:
-            break;
-        default:
-            alert("ERROR: Introduzca un valor entre 0 y 8");
-            break;
+    // JSON.stringify() llama a este método automáticamente.
+    // Así en el archivo se guarda "quantity" y no "_quantity".
+    toJSON() {
+        return {
+            name: this.name,
+            description: this.description,
+            quantity: this.quantity,
+            maxStack: this.maxStack
+        };
     }
-} while (opcion !== 0);
 
-// ---------- FUNCIONES ----------
+    // Crea un Item a partir de un objeto leído del JSON (o null si está vacío)
+    static fromJSON(data) {
+        if (data === null || data === undefined) return null;
+        return new Item(data.name, data.description, data.maxStack, data.quantity);
+    }
 
-// Mostrar inventory
-function showInventory() {
-    console.log("Inventario\n===========");
-
-    for (let i = 0; i < inventory.length; i++) {
-        let fila = "[";
-        for (let j = 0; j < inventory[i].length; j++) {
-            if (inventory[i][j] === undefined) {
-                fila += "VACIO" + "[" + i + "," + j + "]" + (j < inventory[i].length - 1 ? ", " : "");
-            } else {
-                fila += inventory[i][j].name + "[" + i + "," + j + "]" + "(" + inventory[i][j].quantity + ")" + (j < inventory[i].length - 1 ? ", " : "");
-            }
-        }
-        fila += "]";
-        console.log(fila);
+    clone() {
+        return new Item(this.name, this.description, this.maxStack, this.quantity);
     }
 }
 
-// Mostrar barra de accesos rapidos
-function showQuickAccessBar() {
-    let quickAccesBar = inventory[0];
-    let fila = "[";
+// =====================================================================
+// 2. SERVIDOR (fetch a server.js)
+// =====================================================================
 
-    quickAccesBar.forEach((element, index) => { 
-        let separador = (index < quickAccesBar.length - 1) ? ", " : ""; 
+const ROWS = 4;
+const COLS = 9;
+const API_URL = "/inventario";
 
-        if (element === undefined) {
-            fila += "VACIO" + separador; 
-        } else {
-            fila += element.showInfoShorted() + separador;
-        }
+// Matriz 4x9 de Item | null. Siempre refleja lo que hay guardado en el servidor.
+let inventory = createEmptyInventory();
+
+function createEmptyInventory() {
+    return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+}
+
+// Convierte el JSON recibido (objetos planos) en una matriz de Item | null
+function parseInventory(data) {
+    if (!Array.isArray(data) || data.length !== ROWS || data.some(row => !Array.isArray(row) || row.length !== COLS)) {
+        throw new Error("inventario.json no tiene el formato de 4 filas x 9 columnas");
+    }
+    return data.map(row => row.map(slot => Item.fromJSON(slot)));
+}
+
+// Copia para hacer cambios sin tocar el inventario real hasta que el servidor confirme el guardado.
+function cloneInventory(source = inventory) {
+    return source.map(row => row.map(slot => (slot ? slot.clone() : null)));
+}
+
+/**
+ * Carga el inventario desde el servidor.
+ * Lanza un Error si el servidor no responde o el JSON no es válido.
+ */
+async function loadInventory() {
+    const response = await fetch(API_URL, { cache: "no-store" });
+    if (!response.ok) {
+        throw new Error("No se pudo cargar el inventario (" + response.status + ")");
+    }
+    inventory = parseInventory(await response.json());
+    return inventory;
+}
+
+/**
+ * Envía la matriz completa al servidor para que la guarde en inventario.json.
+ * Solo si el servidor confirma, se actualiza la variable "inventory".
+ * Lanza un Error si falla (y "inventory" se queda como estaba).
+ */
+async function saveInventory(newInventory) {
+    const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newInventory) // usa Item.toJSON()
     });
-    fila += "]";
-    console.log("BARRA DE ACCESO RAPIDO\n=======================");
-    console.log(fila);
+    if (!response.ok) {
+        throw new Error(await response.text() || "No se pudo guardar el inventario");
+    }
+    inventory = parseInventory(await response.json());
+    return inventory;
 }
 
-// Buscar un item
-function searchItem() {
-    let input = prompt("Introduce el nombre del item a buscar: ");
+// =====================================================================
+// 3. LÓGICA DEL INVENTARIO
+// =====================================================================
 
-    if (input === null || input.trim() === "") {
-        alert("Introduce un item válido");
-        return;
+// Recorre todas las casillas. Si el callback devuelve false, se para.
+function forEachSlot(callback, source = inventory) {
+    for (let i = 0; i < source.length; i++) {
+        for (let j = 0; j < source[i].length; j++) {
+            if (callback(source[i][j], i, j) === false) return;
+        }
     }
+}
 
-    let itemToSearch = input.trim().toLowerCase();
-    let positions = [];
-    let quantityCounter = 0;
+function sameName(a, b) {
+    return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
+ * Busca un objeto por nombre (sin distinguir mayúsculas).
+ * Devuelve el primer Item que coincida o null.
+ */
+function findItemInInventory(name, source = inventory) {
     let found = null;
-
-    forEachSlot((actualItem, i, j) => {
-        if (actualItem !== undefined && actualItem.name.toLowerCase() === itemToSearch) {
-            positions.push("[" + i + "][" + j + "]");
-            quantityCounter += actualItem.quantity; 
-            if (!found) found = actualItem;
-        }
-    });
-
-    if (positions.length === 0) {
-        alert("El item solicitado no existe o no se encuentra en el inventario");
-        return;
-    }
-
-    console.log("BUSCANDO ITEM\n==============");
-    console.log("Item: " + found.name);
-    console.log("Descripción: " + found.description);
-    console.log("Ubicaciones: " + positions.join(", "));
-    console.log("Cantidad total: " + quantityCounter);
-}
-
-// Añadir un item
-function addItem() {
-    let inputName = prompt("Introduzca el nombre del ítem: ");
-    if (!inputName || inputName.trim() === "") {
-        alert("Operación cancelada o nombre no válido.");
-        return;
-    }
-
-    inputName = inputName.trim();
-    let existingItem = findItemInInventory(inputName);
-
-    let finalName = existingItem ? existingItem.name : inputName;
-    let description;
-    let maxStack;
-
-    if (existingItem !== null) {
-        description = existingItem.description;
-        maxStack = existingItem.maxStack;
-        alert("El ítem ya existe en el inventario. Stack máximo (" + maxStack + ").");
-    } else {
-        description = prompt("Introduzca la descripción del ítem: ");
-        if (description === null) return;
-
-        let maxInput = prompt("Introduzca el tamaño máximo de stack (número entero positivo): ");
-        while (!Number.isInteger(Number(maxInput)) || Number(maxInput) <= 0) {
-            maxInput = prompt("ERROR: Introduzca un número entero mayor que 0: ");
-            if (maxInput === null) return;
-        }
-        maxStack = parseInt(maxInput, 10);
-    }
-
-    let canInput = prompt("Introduzca la cantidad que desea añadir: ");
-    while (!Number.isInteger(Number(canInput)) || Number(canInput) <= 0) {
-        canInput = prompt("ERROR: Debe introducir una cantidad entera positiva: ");
-        if (canInput === null) return;
-    }
-
-    let remainingQuantity = parseInt(canInput, 10); 
-    let originalRequested = remainingQuantity;
-
-    forEachSlot((slot) => {
-        if (remainingQuantity <= 0) return false;
-
-        if (slot !== undefined && slot.name.toLowerCase() === finalName.toLowerCase()) {
-            let availableSpace = slot.maxStack - slot.quantity;
-
-            if (availableSpace > 0) {
-                let toAdd = Math.min(availableSpace, remainingQuantity);
-                slot.quantity += toAdd;
-                remainingQuantity -= toAdd;
-            }
-        }
-    });
-
-    forEachSlot((slot, i, j) => {
-        if (remainingQuantity <= 0) return false;
-
-        if (slot === undefined) {
-            let toAdd = Math.min(maxStack, remainingQuantity);
-            inventory[i][j] = new Item(finalName, description, maxStack, toAdd);
-            remainingQuantity -= toAdd;
-        }
-    });
-
-    if (remainingQuantity === 0) {
-        alert("Se añadieron con éxito las " + originalRequested + " unidades de " + finalName + ".");
-    } else if (remainingQuantity < originalRequested) {
-        let added = originalRequested - remainingQuantity;
-        alert("ERROR: Espacio insuficiente. Se pudieron añadir " + added + " unidades, pero " + remainingQuantity + " no cabían.");
-    } else {
-        alert("ERROR: Inventario lleno. No hay espacio disponible para añadir " + finalName + ".");
-    }
-
-    showInventory();
-}
-
-// Mover un item
-function moveItem() {
-    showInventory();
-
-    let inputPosition = prompt("Elija un item para mover: Ej: 0.0 - 0.2 - 3.5");
-    let coordinates = getCordinates(inputPosition);
-
-    while (!coordinates) {
-        alert("ERROR: Introduzca unas coordenadas válidas");
-        inputPosition = prompt("Elija un item para mover: Ej: 0.0 - 0.2 - 3.5");
-        if (inputPosition === null) return;
-        coordinates = getCordinates(inputPosition);
-    }
-
-    let originRow = coordinates[0];
-    let originCol = coordinates[1];
-    let selectedItem = findItemWithCordinates(originRow, originCol);
-
-    if (!selectedItem) {
-        alert("La casilla seleccionada está vacía. No hay ningún ítem para mover.");
-        return;
-    }
-
-    let itemName = (typeof selectedItem === "object" && selectedItem !== null) ? selectedItem.name : selectedItem;
-
-    let outputPosition = prompt("Item elegido: " + itemName + "\nElija una posición a la que mover:");
-    coordinates = getCordinates(outputPosition);
-
-    while (!coordinates) {
-        alert("ERROR: Introduzca unas coordenadas válidas");
-        outputPosition = prompt("Item elegido: " + itemName + "\nElija una posición a la que mover:");
-        if (outputPosition === null) return;
-        coordinates = getCordinates(outputPosition);
-    }
-
-    let targetRow = coordinates[0];
-    let targetCol = coordinates[1];
-
-    if (originRow === targetRow && originCol === targetCol) {
-        alert("La posición de destino es la misma que la de origen.");
-        return;
-    }
-
-    let targetItem = findItemWithCordinates(targetRow, targetCol);
-
-    if (!targetItem) {
-        inventory[targetRow][targetCol] = selectedItem;
-        inventory[originRow][originCol] = undefined;
-        alert("El objeto fue movido a la casilla [" + targetRow + ", " + targetCol + "].");
-    } else if (targetItem.name.toLowerCase() === selectedItem.name.toLowerCase()) {
-        let availableSpace = targetItem.maxStack - targetItem.quantity;
-
-        if (availableSpace <= 0) {
-            alert("El stack de destino ya está completo (" + targetItem.maxStack + "). No se pueden añadir más unidades.");
-            return;
-        }
-
-        if (selectedItem.quantity <= availableSpace) {
-            targetItem.quantity += selectedItem.quantity;
-            inventory[originRow][originCol] = undefined;
-            alert("Se agruparon todas las unidades en la casilla de destino.");
-        } else {
-            targetItem.quantity = targetItem.maxStack;
-            selectedItem.quantity -= availableSpace;
-            alert("Se llenó el stack de destino. Quedan " + selectedItem.quantity + " unidades en la posición de origen.");
-        }
-    } else {
-        alert("ERROR: Casilla ocupada por otro objeto (" + targetItem.name + ").");
-    }
-
-    showInventory();
-}
-
-// Eliminar un item
-function deleteItem() {
-    showInventory();
-
-    let inputPosition = prompt("Elija la posición del item a eliminar: Ej: 0.0 - 0.2 - 3.5");
-    let coordinates = getCordinates(inputPosition);
-
-    while (!coordinates) {
-        alert("ERROR: Introduzca unas coordenadas válidas");
-        inputPosition = prompt("Elija la posición del item a eliminar: Ej: 0.0 - 0.2 - 3.5");
-        if (inputPosition === null) return;
-        coordinates = getCordinates(inputPosition);
-    }
-
-    let row = coordinates[0];
-    let col = coordinates[1];
-    let selectedItem = findItemWithCordinates(row, col);
-
-    if (!selectedItem) {
-        alert("La casilla seleccionada ya está vacía. No hay nada que eliminar.");
-        return;
-    }
-
-    let confirmation = confirm("¿Está seguro de que desea eliminar " + selectedItem.name + " (" + selectedItem.quantity + " unidades) de la posición [" + row + ", " + col + "]?");
-
-    if (confirmation) {
-        inventory[row][col] = undefined;
-        alert("Objeto eliminado correctamente.");
-        showInventory();
-    } else {
-        alert("Operación cancelada.");
-    }
-}
-
-// Mostrar huecos libres
-function countFreeSpaces() {
-    let totalFree = 0;
-    let quickBarFree = 0;
-
-    forEachSlot((slot, i) => {
-        if (slot === undefined) {
-            totalFree++;
-            if (i === 0) {
-                quickBarFree++;
-            }
-        }
-    });
-
-    console.log("HUECOS LIBRES\n=======================");
-    console.log("Huecos libres en todo el inventario: " + totalFree + " / 36");
-    console.log("Huecos libres en la barra rápida: " + quickBarFree + " / 9");
-    alert("Huecos libres totales: " + totalFree + "\nHuecos libres en barra rápida: " + quickBarFree);
-}
-
-// Mostrar el objeto más abundante
-function getMostQuantityStack() {
-    let totalsByName = {};
-
-    forEachSlot((slot) => {
-        if (slot !== undefined) {
-            let key = slot.name.toLowerCase();
-            if (!totalsByName[key]) {
-                totalsByName[key] = {
-                    name: slot.name,
-                    totalQuantity: 0
-                };
-            }
-            totalsByName[key].totalQuantity += slot.quantity;
-        }
-    });
-
-    let keys = Object.keys(totalsByName);
-
-    if (keys.length === 0) {
-        alert("El inventario está completamente vacío.");
-        return;
-    }
-
-    let mostAbundant = null;
-
-    keys.forEach((key) => {
-        if (!mostAbundant || totalsByName[key].totalQuantity > mostAbundant.totalQuantity) {
-            mostAbundant = totalsByName[key];
-        }
-    });
-
-    console.log("OBJETO MÁS ABUNDANTE\n=====================");
-    console.log("Nombre: " + mostAbundant.name);
-    console.log("Cantidad total acumulada: " + mostAbundant.totalQuantity);
-    alert("El objeto más abundante es " + mostAbundant.name + " con un total de " + mostAbundant.totalQuantity + " unidades.");
-}
-
-// ---------- FUNCIONES AÑADIDAS ----------
-
-function forEachSlot(callback) {
-    for (let i = 0; i < inventory.length; i++) {
-        for (let j = 0; j < inventory[i].length; j++) {
-            let continueLoop = callback(inventory[i][j], i, j);
-            if (continueLoop === false) {
-                return;
-            }
-        }
-    }
-}
-
-function findItemInInventory(itemToSearch) {
-    if (!itemToSearch) return null;
-
-    let searchName = (typeof itemToSearch === 'object' && itemToSearch !== null) ? itemToSearch.name : itemToSearch;
-    searchName = searchName.trim().toLowerCase();
-    let found = null;
-
-    forEachSlot((actualItem) => {
-        if (actualItem !== undefined && actualItem.name.toLowerCase() === searchName) {
-            found = actualItem;
+    forEachSlot(slot => {
+        if (slot && sameName(slot.name, name)) {
+            found = slot;
             return false;
         }
-    });
-
+    }, source);
     return found;
 }
 
-function findItemWithCordinates(row, col) {
-    if (row < 0 || row >= inventory.length) {
-        return null;
-    }
-    if (col < 0 || col >= inventory[row].length) {
-        return null;
-    }
-
-    let item = inventory[row][col];
-    return item !== undefined ? item : null;
+// Devuelve el Item de una casilla o null
+function getSlot(row, col) {
+    return inventory[row]?.[col] ?? null;
 }
 
-function getCordinates(input) {
-    let textInput = String(input);
-    let regex = /^([0-3])[.,]([0-8])$/;
-    let coincidence = textInput.match(regex);
+// Cuenta las casillas vacías
+function countFreeSlots(source = inventory) {
+    let free = 0;
+    forEachSlot(slot => {
+        if (slot === null) free++;
+    }, source);
+    return free;
+}
 
-    if (!coincidence) {
-        return false; 
+/**
+ * Valida un número que viene de un <input>: entero y >= min.
+ * Devuelve el número o null si no es válido.
+ */
+function parsePositiveInt(value, min = 1) {
+    const text = String(value).trim();
+    if (!/^\d+$/.test(text)) return null;
+    const number = Number(text);
+    return number >= min ? number : null;
+}
+
+/**
+ * Reparte "quantity" unidades en una COPIA del inventario (no guarda nada).
+ */
+function distributeItem(source, name, description, maxStack, quantity) {
+    const result = cloneInventory(source);
+    let remaining = quantity;
+
+    // Fase 1: stacks existentes con espacio
+    forEachSlot(slot => {
+        if (remaining === 0) return false;
+        if (slot && sameName(slot.name, name) && slot.freeSpace > 0) {
+            const toAdd = Math.min(slot.freeSpace, remaining);
+            slot.quantity += toAdd;
+            remaining -= toAdd;
+        }
+    }, result);
+
+    // Fase 2: huecos libres
+    forEachSlot((slot, i, j) => {
+        if (remaining === 0) return false;
+        if (slot === null) {
+            const toAdd = Math.min(maxStack, remaining);
+            result[i][j] = new Item(name, description, maxStack, toAdd);
+            remaining -= toAdd;
+        }
+    }, result);
+
+    return { result, added: quantity - remaining, left: remaining };
+}
+
+/**
+ * AÑADIR AL INVENTARIO (reparte + guarda en el servidor).
+ *
+ * - Si el objeto ya existe, se ignoran description y maxStack y se usan
+ *   los del objeto existente (puedes pasarlos como null).
+ * - Si no cabe nada, no se guarda y devuelve added = 0.
+ */
+async function addItem(name, description, maxStack, quantity) {
+    name = name.trim();
+    if (name === "") throw new Error("El nombre no puede estar vacío");
+    if (!Number.isInteger(quantity) || quantity < 1) throw new Error("La cantidad debe ser un entero mayor que 0");
+
+    const existing = findItemInInventory(name);
+    if (existing) {
+        name = existing.name;
+        description = existing.description;
+        maxStack = existing.maxStack;
+    } else if (!Number.isInteger(maxStack) || maxStack < 1) {
+        throw new Error("El máximo por stack debe ser un entero mayor que 0");
     }
 
-    let row = parseInt(coincidence[1], 10);
-    let column = parseInt(coincidence[2], 10);
+    const { result, added, left } = distributeItem(inventory, name, (description ?? "").trim(), maxStack, quantity);
 
-    return [row, column];
+    if (added > 0) {
+        await saveInventory(result);
+    }
+    return { name, added, left };
 }
+
+/**
+ * ELIMINAR UNIDADES de una casilla (ampliación opcional) + guarda.
+ * Si la cantidad llega a 0, la casilla pasa a null.
+ */
+async function removeUnits(row, col, amount) {
+    const slot = getSlot(row, col);
+    if (!slot) throw new Error("La casilla seleccionada está vacía");
+    if (!Number.isInteger(amount) || amount < 1 || amount > slot.quantity) {
+        throw new Error("La cantidad debe estar entre 1 y " + slot.quantity);
+    }
+
+    const result = cloneInventory();
+    const target = result[row][col];
+    target.quantity -= amount;
+    if (target.quantity === 0) result[row][col] = null;
+
+    await saveInventory(result);
+    return { name: slot.name, removed: amount, remaining: slot.quantity - amount };
+}
+
+// =====================================================================
+// 4. DOM FUNCTIONS
+// =====================================================================
+
+
+let step = 1;              // 1 = pedir nombre, 2 = pedir el resto
+let existingItem = null;   // Item si ya existe, null si es nuevo
+let selected = null;       // { row, col } de la casilla seleccionada, o null
+
+async function init() {
+    try {
+        await loadInventory();
+        renderInventory();
+    } catch (error) {
+        console.error(error);
+        showMessage(error.message, "error");
+    }
+}
+
+// Escribe un texto en #mensaje. type: "exito", "error" o nada (normal)
+function showMessage(text, type) {
+    message.textContent = text;
+    message.classList.remove("exito", "error");
+    if (type) message.classList.add(type);
+}
+
+// Crea UNA casilla. item puede ser un Item o null (casilla vacía)
+function createItemDOM(item, row, col) {
+    const casilla = document.createElement("div");
+    casilla.classList.add("casilla");
+
+    // Guardamos la posición para saber luego qué casilla han pulsado
+    casilla.dataset.row = row;
+    casilla.dataset.col = col;
+
+    // Si está vacía, la devolvemos tal cual
+    if (item === null) return casilla;
+
+    casilla.classList.add("ocupada");
+
+    // Si es la casilla seleccionada, la resaltamos
+    if (selected && selected.row === row && selected.col === col) {
+        casilla.classList.add("seleccionada");
+    }
+
+    const nombre = document.createElement("span");
+    nombre.classList.add("casilla-nombre");
+    nombre.textContent = item.name;
+
+    const cantidad = document.createElement("span");
+    cantidad.classList.add("casilla-cantidad");
+    cantidad.textContent = item.quantityText;
+
+    casilla.append(nombre, cantidad);
+    return casilla;
+}
+
+// Pinta las 36 casillas a partir de "inventory"
+function renderInventory() {
+    // Si la casilla seleccionada se ha quedado vacía, se quita la selección
+    if (selected && getSlot(selected.row, selected.col) === null) {
+        selected = null;
+    }
+    btnRemoveFromInventory.disabled = selected === null;
+
+    // Vacio el inventario antes de cargarlo
+    INVENTORY_FASTBAR.innerHTML="";
+    INVENTORY_MAIN.innerHTML="";
+
+    // Bucles para recorrer el inventario e ir cargandolo
+    for (let i = 0; i < inventory.length; i++) {
+        for (let j = 0; j < inventory[i].length; j++) {
+            let newItem = createItemDOM(inventory[i][j], i , j);
+
+            i === 0 ? INVENTORY_FASTBAR.append(newItem) : INVENTORY_MAIN.append(newItem);
+        }
+        
+    }
+}
+
+// Botón de la cabecera: preparar el paso 1 y abrir
+function addToInventory() {
+    formAdd.reset();
+    step = 1;
+    existingItem = null;
+
+    document.querySelector("#pasoNombre").hidden = false;
+    document.querySelector("#pasoNuevo").hidden = true;
+    document.querySelector("#pasoCantidad").hidden = true;
+    document.querySelector("#anadirSubtitulo").hidden = true;
+    document.querySelector("#anadirError").hidden = true;
+    document.querySelector("#btnContinuar").textContent = "Continuar";
+
+    addDialog.showModal();
+}
+
+// Mostrar un error dentro del dialog
+function showAddError(text) {
+    const error = document.querySelector("#anadirError");
+    error.textContent = text;
+    error.hidden = false;
+}
+
+
+//  SELECCIONAR UNA CASILLA 
+function selectSlot(event) {
+    const casilla = event.target.closest(".casilla");
+    if (!casilla) return;
+
+    // Casilla vacía: se quita la selección
+    if (!casilla.classList.contains("ocupada")) {
+        selected = null;
+        renderInventory();
+        showMessage("Selecciona una casilla ocupada para eliminar unidades.");
+        return;
+    }
+
+    // dataset siempre devuelve strings -> Number()
+    selected = { row: Number(casilla.dataset.row), col: Number(casilla.dataset.col) };
+    renderInventory();
+
+    const item = getSlot(selected.row, selected.col);
+    showMessage("Seleccionado: " + item.name + " " + item.quantityText);
+}
+
+// ELIMINAR UNIDADES 
+function removeFromInventory() {
+    if (selected === null) return;
+    const item = getSlot(selected.row, selected.col);
+
+    formRemove.reset();
+    document.querySelector("#eliminarSubtitulo").textContent =
+        item.name + " · Unidades disponibles: " + item.quantity;
+    document.querySelector("#eliminarError").hidden = true;
+
+    removeDialog.showModal();
+}
+
+function showRemoveError(text) {
+    const error = document.querySelector("#eliminarError");
+    error.textContent = text;
+    error.hidden = false;
+}
+
+// =====================================================================
+// 5. LISTENERS
+// =====================================================================
+
+document.addEventListener("DOMContentLoaded", init);
+
+btnAddToInventory.addEventListener("click", () =>{
+    addToInventory();
+});
+
+btnRemoveFromInventory.addEventListener("click", () =>{
+    removeFromInventory();
+});
+
+INVENTORY_FASTBAR.addEventListener("click", selectSlot);
+INVENTORY_MAIN.addEventListener("click", selectSlot);
+
+document.querySelector("#btnCancelarAnadir").addEventListener("click", () => addDialog.close());
+document.querySelector("#btnCancelarEliminar").addEventListener("click", () => removeDialog.close());
+
+// Continuar y Añadir son el mismo botón submit
+formAdd.addEventListener("submit", async (event) => {
+    event.preventDefault(); // que no recargue la página
+
+    const name = document.querySelector("#inputNombre").value.trim();
+
+    // ---------- PASO 1: buscar el nombre ----------
+    if (step === 1) {
+        if (name === "") return showAddError("Escribe un nombre");
+
+        existingItem = findItemInInventory(name);
+
+        document.querySelector("#pasoNombre").hidden = true;
+        document.querySelector("#pasoCantidad").hidden = false;
+        document.querySelector("#pasoNuevo").hidden = existingItem !== null; // solo si es nuevo
+
+        const subtitle = document.querySelector("#anadirSubtitulo");
+        subtitle.textContent = existingItem ? existingItem.name : name;
+        subtitle.hidden = false;
+
+        document.querySelector("#anadirError").hidden = true;
+        document.querySelector("#btnContinuar").textContent = "Añadir";
+        step = 2;
+        return;
+    }
+
+    //validar y añadir
+    const quantity = parsePositiveInt(document.querySelector("#inputCantidad").value);
+    if (quantity === null) return showAddError("La cantidad debe ser un entero mayor que 0");
+
+    let description = null;
+    let maxStack = null;
+    if (existingItem === null) {
+        description = document.querySelector("#inputDescripcion").value;
+        maxStack = parsePositiveInt(document.querySelector("#inputMaxStack").value);
+        if (maxStack === null) return showAddError("El máximo por stack debe ser un entero mayor que 0");
+    }
+
+    try {
+        const result = await addItem(name, description, maxStack, quantity);
+        addDialog.close();
+        renderInventory();
+
+        if (result.added === 0) {
+            showMessage("Inventario lleno: no se ha podido añadir " + result.name + ".", "error");
+        } else if (result.left > 0) {
+            showMessage("Se han añadido " + result.added + " de " + result.name + ". " +
+                result.left + " unidades no caben y se han quedado fuera.", "error");
+        } else {
+            showMessage("Se han añadido " + result.added + " de " + result.name + ".", "exito");
+        }
+    } catch (error) {
+        showAddError(error.message);
+    }
+});
+
+formRemove.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const item = getSlot(selected.row, selected.col);
+    const amount = parsePositiveInt(document.querySelector("#inputEliminar").value);
+
+    if (amount === null || amount > item.quantity) {
+        return showRemoveError("Introduce un número entero entre 1 y " + item.quantity);
+    }
+
+    try {
+        const result = await removeUnits(selected.row, selected.col, amount);
+        removeDialog.close();
+        renderInventory(); // si se ha quedado vacía, aquí se quita la selección
+
+        if (result.remaining === 0) {
+            showMessage("Se han eliminado todas las unidades de " + result.name + ".", "exito");
+        } else {
+            showMessage("Se han eliminado " + result.removed + " de " + result.name +
+                ". Quedan " + result.remaining + ".", "exito");
+        }
+    } catch (error) {
+        showRemoveError(error.message);
+    }
+});

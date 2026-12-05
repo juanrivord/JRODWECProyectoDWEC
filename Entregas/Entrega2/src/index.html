@@ -7,7 +7,90 @@
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+    <script src="/main.js" defer></script>
+    <header class="cabecera">
+        <h1>Inventario de Minecraft</h1>
+        <div class="acciones">
+            <button type="button" id="btnAnadir" class="btn btn-primario">Añadir al inventario</button>
+            <button type="button" id="btnEliminar" class="btn btn-secundario" disabled>Eliminar unidades</button>
+        </div>
+    </header>
 
-    <script src="/main.js"></script>
+    <main class="panel">
+        <h2 class="panel-titulo">Barra de accesos rápidos</h2>
+        <div id="barraRapida" class="cuadricula"></div>
+
+        <h2 class="panel-titulo">Inventario principal</h2>
+        <div id="inventarioPrincipal" class="cuadricula"></div>
+
+        <p id="mensaje" class="mensaje">Selecciona una casilla ocupada para eliminar unidades.</p>
+    </main>
+
+
+    <!-- DIALOGS -->
+
+    <dialog id="dialogoAnadir" class="dialogo">
+        <form id="formAnadir" novalidate>
+            <h2 class="dialogo-titulo">Añadir al inventario</h2>
+            <p id="anadirSubtitulo" class="dialogo-subtitulo" hidden></p>
+
+
+            <div id="pasoNombre">
+                <label class="campo">
+                    <span>Nombre del objeto</span>
+                    <input type="text" id="inputNombre" autocomplete="off">
+                </label>
+            </div>
+
+
+            <div id="pasoNuevo" hidden>
+                <label class="campo">
+                    <span>Descripción</span>
+                    <textarea id="inputDescripcion" rows="2"></textarea>
+                </label>
+                <label class="campo">
+                    <span>Máximo por stack</span>
+                    <input type="number" id="inputMaxStack" min="1" step="1">
+                </label>
+            </div>
+
+
+            <div id="pasoCantidad" hidden>
+                <label class="campo">
+                    <span>Cantidad a añadir</span>
+                    <input type="number" id="inputCantidad" min="1" step="1">
+                </label>
+            </div>
+
+            <p id="anadirError" class="dialogo-error" hidden></p>
+
+            <div class="dialogo-botones">
+                <button type="button" id="btnCancelarAnadir" class="btn btn-borde">Cancelar</button>
+                <button type="submit" id="btnContinuar" class="btn btn-primario">Continuar</button>
+            </div>
+        </form>
+    </dialog>
+
+
+    <dialog id="dialogoEliminar" class="dialogo">
+        <form id="formEliminar" novalidate>
+            <h2 class="dialogo-titulo">Eliminar unidades</h2>
+            <p id="eliminarSubtitulo" class="dialogo-subtitulo"></p>
+
+            <label class="campo">
+                <span>Cantidad a eliminar</span>
+                <input type="number" id="inputEliminar" min="1" step="1">
+            </label>
+
+            <p id="eliminarError" class="dialogo-error" hidden></p>
+
+            <div class="dialogo-botones">
+                <button type="button" id="btnCancelarEliminar" class="btn btn-borde">Cancelar</button>
+                <button type="submit" class="btn btn-peligro">Eliminar</button>
+            </div>
+        </form>
+    </dialog>
+
+    
 </body>
 </html>
