@@ -6,7 +6,23 @@
 // codigo con el código y un enlace «Ver ficha» cuyo href sea url. Esta función no inserta
 // el article en la página.
 function crearFicha(equipo) {
-    // Completa esta función.
+    const NEWARTICLE = document.createElement("article");
+    NEWARTICLE.classList.add("ficha");
+
+    if (equipo === null) return NEWARTICLE;
+
+    NEWARTICLE.dataset.id = equipo.codigo;
+    let newIMG = document.createElement("img");
+    newIMG.src=equipo.foto;
+    newIMG.alt = equipo.nombre;
+    let newNAME = document.createElement("h3");
+    newNAME.textContent = equipo.nombre;
+    let code = document.createElement("span");
+    code.textContent = equipo.codigo;
+    let ahref = document.createElement("a");
+    ahref.href=equipo.url;
+
+    return NEWARTICLE;
 }
 
 // 2.2 · 1,25 pt
@@ -25,7 +41,11 @@ function marcarEstado(ficha, equipo) {
 // seccion coincide con el id del section. Respeta el orden del array dentro de cada grupo
 // y evita duplicados al repetir la llamada.
 function pintarCatalogo(equipos) {
-    // Completa esta función.
+    for (let i = 0; i < equipos.length; i++) {
+        const SECTION = document.querySelector(equipos[i].seccion);
+        let newItem = crearFicha(equipos[i]);
+        SECTION.append(newItem);
+    }
 }
 
 // 2.4 · 1 pt
