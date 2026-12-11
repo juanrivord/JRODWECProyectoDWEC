@@ -80,5 +80,6 @@ function insertTask(text) {
     buttonM.dataset.action = "mark"; 
     buttonM.textContent = "Seleccionar"; 
     buttonM.setAttribute("aria-label", "Seleccionar tarea: " + text); 
-    task.append(buttonM); list.append(task); 
+    task.append(buttonM);
+    list.append(task); 
 }
