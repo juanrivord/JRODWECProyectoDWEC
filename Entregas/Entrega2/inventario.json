@@ -1,18 +1,48 @@
 [
   [
-    { "name": "Piedra", "description": "Trozo sólido de roca dura", "quantity": 60, "maxStack": 64 },
-    { "name": "Espada de diamante", "description": "Espada hecha del material más duro del planeta", "quantity": 1, "maxStack": 1 },
+    {
+      "name": "Antorcha",
+      "description": "Un palo con un cacho de carbón que arde",
+      "quantity": 32,
+      "maxStack": 64
+    },
+    {
+      "name": "Espada de diamante",
+      "description": "Espada hecha del material más duro del planeta",
+      "quantity": 1,
+      "maxStack": 1
+    },
     null,
     null,
-    { "name": "Antorcha", "description": "Un palo con un cacho de carbón que arde", "quantity": 16, "maxStack": 64 },
+    {
+      "name": "Antorcha",
+      "description": "Un palo con un cacho de carbón que arde",
+      "quantity": 64,
+      "maxStack": 64
+    },
     null,
     null,
-    { "name": "Pan", "description": "Hecho con tres de trigo, quita bastante hambre", "quantity": 8, "maxStack": 64 },
+    {
+      "name": "Pan",
+      "description": "Hecho con tres de trigo, quita bastante hambre",
+      "quantity": 8,
+      "maxStack": 64
+    },
     null
   ],
   [
-    { "name": "Piedra", "description": "Trozo sólido de roca dura", "quantity": 64, "maxStack": 64 },
-    { "name": "Manzana", "description": "El fruto que Eva se comió cuando no debía", "quantity": 5, "maxStack": 64 },
+    {
+      "name": "Piedra",
+      "description": "Trozo sólido de roca dura",
+      "quantity": 64,
+      "maxStack": 64
+    },
+    {
+      "name": "Manzana",
+      "description": "El fruto que Eva se comió cuando no debía",
+      "quantity": 5,
+      "maxStack": 64
+    },
     null,
     null,
     null,
@@ -25,15 +55,25 @@
     null,
     null,
     null,
-    { "name": "Pico de hierro", "description": "Pico hecho de 3 simples lingotes de hierro", "quantity": 1, "maxStack": 1 },
     null,
     null,
     null,
-    { "name": "Carbón", "description": "Combustible para hornos y antorchas", "quantity": 30, "maxStack": 64 },
+    null,
+    {
+      "name": "Carbón",
+      "description": "Combustible para hornos y antorchas",
+      "quantity": 30,
+      "maxStack": 64
+    },
     null
   ],
   [
-    { "name": "Perla de Ender", "description": "Al lanzarla te teletransporta donde cae", "quantity": 12, "maxStack": 16 },
+    {
+      "name": "Perla de Ender",
+      "description": "Al lanzarla te teletransporta donde cae",
+      "quantity": 12,
+      "maxStack": 16
+    },
     null,
     null,
     null,
