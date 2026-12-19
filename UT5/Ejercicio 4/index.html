@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ejercicio 4</title>
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <form>
+        <label for="nombre">Nombre del titular:</label>
+        <input type="text" name="nombre" id="nombre" required>
+        <br>
+        <label for="email">Correo electrónico:</label>
+        <input type="email" name="email" id="email" required>
+        <br>
+        <label for="quantity">Introduzca una cantidad de entradas (max: 6):</label>
+        <input type="number" name="quantity" id="quantity" min="1" max="6" step="1" required>
+        <br>
+        <label for="cupon">Cupón (opcional, ej: AB-0042):</label>
+        <!-- 3. La misma regla con pattern (sin ^, $ ni barras) -->
+        <input type="text" name="cupon" id="cupon" pattern="[A-Z]{2}-[0-9]{4}">
+        <br>
+        <input type="submit" value="Enviar">
+    </form>
+</body>
+</html>
