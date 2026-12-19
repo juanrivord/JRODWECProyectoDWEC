@@ -5,30 +5,23 @@
 // la clase cancelada, aunque marque cero plazas. En las demás, lee .plazas. Con cero,
 // añade la clase completa y escribe «Completa». Con plazas, añade disponible y escribe
 // «Disponible». Conserva el resto de la ficha.
-const ROOM = document.querySelectorAll(".sala");
-const SESSIONS = document.querySelectorAll(".sesion");
-const CANCELED_SESSIONS = document.querySelectorAll(".sesion.cancelada");
+const ROOMS = document.querySelectorAll("#programa .sala");
+const SESSIONS = document.querySelectorAll("#programa .sesion");
 function clasificarSesiones() {
-
     for (let i = 0; i < SESSIONS.length; i++) {
-        const SPOTS = SESSIONS[i].querySelector(".plazas");
+        const SPOTS = Number(SESSIONS[i].querySelector(".plazas").textContent);
         const STATUS = SESSIONS[i].querySelector(".estado");
 
-        if(SPOTS.textContent === "0"){
+        if (SESSIONS[i].classList.contains("cancelada")) {
+            STATUS.textContent = "Cancelada";
+        } else if (SPOTS === 0) {
             SESSIONS[i].classList.add("completa");
             STATUS.textContent = "Completa";
-        } else{
+        } else {
             SESSIONS[i].classList.add("disponible");
             STATUS.textContent = "Disponible";
         }
-        
     }
-
-    for (let i = 0; i < CANCELED_SESSIONS.length; i++) {
-        const STATUS = CANCELED_SESSIONS[i].querySelector(".estado");
-        STATUS.textContent = "Cancelada";
-    }
-
 }
 
 // 1.2 · 0,5 pt
@@ -36,27 +29,12 @@ function clasificarSesiones() {
 // disponibles, en #llenas el de completas y en #bajas el de canceladas. Cuenta sesiones
 // por su clase, no sumes las plazas.
 function actualizarResumen() {
-    const TOTAL_TEXT = document.querySelector("#total");
-    const FREE_TEXT = document.querySelector("#libres");
-    const FULL_TEXT = document.querySelector("#llenas");
-    const DOWN_TEXT = document.querySelector("#bajas");
+    const PROGRAM = document.querySelector("#programa");
 
-    TOTAL_TEXT.textContent = SESSIONS.length;
-    let freeCounter = 0;
-    let fullCounter = 0;
-    for (let i = 0; i < SESSIONS.length; i++) {
-        const SPOTS = SESSIONS[i].querySelector(".plazas");
-        if(SPOTS.textContent != "0"){
-            freeCounter++;
-        }else{
-            fullCounter++;
-        }
-    }
-
-    FREE_TEXT.textContent = freeCounter;
-    FULL_TEXT.textContent = fullCounter;
-    DOWN_TEXT.textContent = CANCELED_SESSIONS.length;
-
+    document.querySelector("#total").textContent = PROGRAM.querySelectorAll(".sesion").length;
+    document.querySelector("#libres").textContent = PROGRAM.querySelectorAll(".sesion.disponible").length;
+    document.querySelector("#llenas").textContent = PROGRAM.querySelectorAll(".sesion.completa").length;
+    document.querySelector("#bajas").textContent = PROGRAM.querySelectorAll(".sesion.cancelada").length;
 }
 
 // 1.3 · 0,75 pt
@@ -66,17 +44,19 @@ function actualizarResumen() {
 // duplicados.
 function moverCanceladas() {
     const DIV_CANCEL = document.querySelector("#cancelaciones");
+    // Solo las que siguen en #programa: al repetir la llamada no se duplica nada.
+    const CANCELED_SESSIONS = document.querySelectorAll("#programa .sesion.cancelada");
 
     for (let i = 0; i < CANCELED_SESSIONS.length; i++) {
-        const TITLE = CANCELED_SESSIONS[i].parentElement.parentElement.querySelector("h2");
+        const TITLE = CANCELED_SESSIONS[i].closest(".sala").querySelector("h2");
         const NEWSPAN = document.createElement("span");
         NEWSPAN.classList.add("origen");
         NEWSPAN.textContent = TITLE.textContent;
         CANCELED_SESSIONS[i].append(NEWSPAN);
 
+        // append mueve el article original, no lo copia.
         DIV_CANCEL.append(CANCELED_SESSIONS[i]);
     }
-
 }
 
 // 1.4 · 1 pt
@@ -85,32 +65,25 @@ function moverCanceladas() {
 // no hay disponibles, escribe «Sin plazas» y añade a la sala la clase cerrada. Si la
 // destacada tiene un hermano anterior, añade a ese hermano la clase previa.
 function destacarPorSala() {
+    for (let i = 0; i < ROOMS.length; i++) {
+        const NEXT = ROOMS[i].querySelector(".proxima");
+        const AVAILABLE = ROOMS[i].querySelector(".sesion.disponible");
 
-    for (let i = 0; i < ROOM.length; i++) {
-        const SES = ROOM[i].querySelectorAll(".sesion");
+        if (AVAILABLE === null) {
+            NEXT.textContent = "Sin plazas";
+            ROOMS[i].classList.add("cerrada");
+        } else {
+            const TIME = AVAILABLE.querySelector("time");
+            const TITLE = AVAILABLE.querySelector("h3");
+            NEXT.textContent = TIME.textContent + " · " + TITLE.textContent;
+            AVAILABLE.classList.add("destacada");
 
-        for (let j = 0; j < SES.length; j++) {
-
-            const PREVIOUS = SES[j].previousElementSibling;
-
-            if(PREVIOUS != null){
+            const PREVIOUS = AVAILABLE.previousElementSibling;
+            if (PREVIOUS !== null) {
                 PREVIOUS.classList.add("previa");
             }
-
-            if (SES[j].querySelector(".estado").textContent === 'Disponible') {
-                const AVAILABLE = SES[j];
-                const TIME = AVAILABLE.querySelector("time");
-                const TITLE = AVAILABLE.querySelector("h3");
-                const NEXT = ROOM[j].querySelector(".proxima");
-                NEXT.textContent = TIME.textContent + " · " + TITLE.textContent;
-                AVAILABLE.classList.add("destacada");
-                break;
-            }
         }
-        
     }
-
-    
 }
 
 // 1.5 · 1 pt
@@ -119,37 +92,25 @@ function destacarPorSala() {
 // no queda ninguna disponible, crea un único li con «Sin sesiones disponibles».
 function crearGuia() {
     const GUIDE = document.querySelector("#guia");
-    GUIDE.innerHTML="";
-    let NEWUL = document.createElement("ul");
-    GUIDE.append(NEWUL);
-    
+    const AVAILABLE = document.querySelectorAll("#programa .sesion.disponible");
+    GUIDE.replaceChildren();
 
-    if (SESSIONS.length < 1){
+    if (AVAILABLE.length === 0) {
         const NEWLI = document.createElement("li");
         NEWLI.textContent = "Sin sesiones disponibles";
-        NEWUL.append(NEWLI);
-    } else{
-
-        for (let i = 0; i < ROOM.length; i++) {
-        
-        console.log("Sala " + i);
-        let titleRoom = ROOM[i].querySelector("h2").textContent;
-        
-        const SES = ROOM[i].querySelectorAll(".sesion");
-
-            for (let j = 0; j < SES.length; j++) {
-                let NEWLI = document.createElement("li");
-                console.log("Sesion " + j);
-                let timeSes = SES[j].querySelector("time").textContent;
-                let titleSes = SES[j].querySelector("h3").textContent;
-                let spotsSes = SES[j].querySelector(".plazas").textContent;
-                NEWLI.textContent = titleRoom + " · " + timeSes + " · " + titleSes + " · " + spotsSes + " plazas.";
-                NEWUL.append(NEWLI);
-            }
-        
+        GUIDE.append(NEWLI);
+        return;
     }
-        
 
+    for (let i = 0; i < AVAILABLE.length; i++) {
+        const ROOM_NAME = AVAILABLE[i].closest(".sala").querySelector("h2").textContent;
+        const TIME = AVAILABLE[i].querySelector("time").textContent;
+        const TITLE = AVAILABLE[i].querySelector("h3").textContent;
+        const SPOTS = AVAILABLE[i].querySelector(".plazas").textContent;
+
+        const NEWLI = document.createElement("li");
+        NEWLI.textContent = ROOM_NAME + " · " + TIME + " · " + TITLE + " (" + SPOTS + " plazas)";
+        GUIDE.append(NEWLI);
     }
 }
 

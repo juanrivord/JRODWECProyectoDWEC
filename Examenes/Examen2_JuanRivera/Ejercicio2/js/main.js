@@ -8,20 +8,24 @@
 function crearFicha(equipo) {
     const NEWARTICLE = document.createElement("article");
     NEWARTICLE.classList.add("ficha");
+    NEWARTICLE.id = equipo.codigo;
 
-    if (equipo === null) return NEWARTICLE;
+    const NEWIMG = document.createElement("img");
+    NEWIMG.src = equipo.foto;
+    NEWIMG.alt = equipo.nombre;
 
-    NEWARTICLE.dataset.id = equipo.codigo;
-    let newIMG = document.createElement("img");
-    newIMG.src=equipo.foto;
-    newIMG.alt = equipo.nombre;
-    let newNAME = document.createElement("h3");
-    newNAME.textContent = equipo.nombre;
-    let code = document.createElement("span");
-    code.textContent = equipo.codigo;
-    let ahref = document.createElement("a");
-    ahref.href=equipo.url;
+    const NEWNAME = document.createElement("h3");
+    NEWNAME.textContent = equipo.nombre;
 
+    const NEWCODE = document.createElement("span");
+    NEWCODE.classList.add("codigo");
+    NEWCODE.textContent = equipo.codigo;
+
+    const NEWLINK = document.createElement("a");
+    NEWLINK.href = equipo.url;
+    NEWLINK.textContent = "Ver ficha";
+
+    NEWARTICLE.append(NEWIMG, NEWNAME, NEWCODE, NEWLINK);
     return NEWARTICLE;
 }
 
@@ -32,7 +36,24 @@ function crearFicha(equipo) {
 // Añade al final un botón de clase prestar con texto «Prestar» si está libre,
 // o uno de clase devolver con texto «Devolver» si está prestado.
 function marcarEstado(ficha, equipo) {
-    // Completa esta función.
+    const STATUS = document.createElement("p");
+    STATUS.classList.add("estado");
+    const BUTTON = document.createElement("button");
+    BUTTON.type = "button";
+
+    if (equipo.prestadoA === "") {
+        STATUS.textContent = "Disponible";
+        ficha.classList.add("libre");
+        BUTTON.classList.add("prestar");
+        BUTTON.textContent = "Prestar";
+    } else {
+        STATUS.textContent = "Prestado a " + equipo.prestadoA;
+        ficha.classList.add("prestado");
+        BUTTON.classList.add("devolver");
+        BUTTON.textContent = "Devolver";
+    }
+
+    ficha.append(STATUS, BUTTON);
 }
 
 // 2.3 · 1 pt
@@ -41,10 +62,16 @@ function marcarEstado(ficha, equipo) {
 // seccion coincide con el id del section. Respeta el orden del array dentro de cada grupo
 // y evita duplicados al repetir la llamada.
 function pintarCatalogo(equipos) {
+    const LISTS = document.querySelectorAll("#catalogo .lista");
+    for (let i = 0; i < LISTS.length; i++) {
+        LISTS[i].replaceChildren();
+    }
+
     for (let i = 0; i < equipos.length; i++) {
-        const SECTION = document.querySelector(equipos[i].seccion);
-        let newItem = crearFicha(equipos[i]);
-        SECTION.append(newItem);
+        const LIST = document.querySelector("#" + equipos[i].seccion + " .lista");
+        const NEWITEM = crearFicha(equipos[i]);
+        marcarEstado(NEWITEM, equipos[i]);
+        LIST.append(NEWITEM);
     }
 }
 
@@ -54,7 +81,19 @@ function pintarCatalogo(equipos) {
 // equipos libres y quítala en las demás. Actualiza también los tres contadores globales
 // #total, #prestados y #disponibles.
 function resumirSecciones() {
-    // Completa esta función.
+    const SECTIONS = document.querySelectorAll("#catalogo section");
+    for (let i = 0; i < SECTIONS.length; i++) {
+        const FREE = SECTIONS[i].querySelectorAll(".ficha.libre").length;
+        const TOTAL = SECTIONS[i].querySelectorAll(".ficha").length;
+        SECTIONS[i].querySelector(".resumen").textContent = FREE + " de " + TOTAL + " disponibles";
+        // Con true añade la clase y con false la quita.
+        SECTIONS[i].classList.toggle("agotada", FREE === 0);
+    }
+
+    const CATALOG = document.querySelector("#catalogo");
+    document.querySelector("#total").textContent = CATALOG.querySelectorAll(".ficha").length;
+    document.querySelector("#prestados").textContent = CATALOG.querySelectorAll(".ficha.prestado").length;
+    document.querySelector("#disponibles").textContent = CATALOG.querySelectorAll(".ficha.libre").length;
 }
 
 // 2.5 · 1,25 pt
@@ -63,7 +102,31 @@ function resumirSecciones() {
 // «{código} · {nombre del equipo} · Prestado a {persona}» con los datos de cada ficha.
 // El href será «#{código}». Si no hay préstamos, muestra un único li con «Sin préstamos activos».
 function crearRegistro() {
-    // Completa esta función.
+    const REGISTER = document.querySelector("#registro");
+    const BORROWED = document.querySelectorAll("#catalogo .ficha.prestado");
+    REGISTER.replaceChildren();
+
+    if (BORROWED.length === 0) {
+        const NEWLI = document.createElement("li");
+        NEWLI.textContent = "Sin préstamos activos";
+        REGISTER.append(NEWLI);
+        return;
+    }
+
+    for (let i = 0; i < BORROWED.length; i++) {
+        const CODE = BORROWED[i].querySelector(".codigo").textContent;
+        const NAME = BORROWED[i].querySelector("h3").textContent;
+        // .estado ya contiene «Prestado a {persona}».
+        const STATUS = BORROWED[i].querySelector(".estado").textContent;
+
+        const NEWLINK = document.createElement("a");
+        NEWLINK.href = "#" + CODE;
+        NEWLINK.textContent = CODE + " · " + NAME + " · " + STATUS;
+
+        const NEWLI = document.createElement("li");
+        NEWLI.append(NEWLINK);
+        REGISTER.append(NEWLI);
+    }
 }
 
 // Arranque proporcionado. El catálogo se dibuja después de recibir el JSON.
